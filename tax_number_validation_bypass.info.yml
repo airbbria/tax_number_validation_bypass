@@ -1,0 +1,7 @@
+name: 'Tax Number Validation Bypass'
+type: module
+description: 'Bypasses format/checksum validation of the Commerce Tax Number field value while preserving the original field, widget and data structure.'
+package: 'Commerce (Custom)'
+core_version_requirement: ^10 || ^11
+dependencies:
+  - commerce:commerce_tax

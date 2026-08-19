@@ -1,0 +1,45 @@
+<?php
+
+/**
+ * @file
+ * Bypasses Commerce Tax Number value validation.
+ *
+ * The Commerce Tax Number field is preserved as-is; only the constraint that
+ * validates the *value* (country-specific VAT format / checksum) is swapped
+ * for a no-op validator via hook_validation_constraint_alter().
+ */
+
+use Drupal\tax_number_validation_bypass\Plugin\Validation\Constraint\BypassedTaxNumberConstraint;
+
+/**
+ * Implements hook_validation_constraint_alter().
+ *
+ * Repoints the Commerce "TaxNumber" validation constraint at our subclass,
+ * which returns a no-op ConstraintValidator from validatedBy(). This preserves
+ * the field, its widget and its stored value structure, but skips VAT format
+ * checks so any non-null string is accepted.
+ */
+function tax_number_validation_bypass_validation_constraint_alter(array &$definitions) {
+  // Standard Commerce constraint id.
+  if (isset($definitions['TaxNumber'])) {
+    $definitions['TaxNumber']['class'] = BypassedTaxNumberConstraint::class;
+  }
+
+  // Defensive fallback: repoint any constraint whose class lives under either
+  // the commerce_tax or commerce_order namespace and mentions "TaxNumber".
+  // Different Drupal Commerce versions place this constraint in different
+  // modules, so we match by class-name pattern rather than a fixed FQCN.
+  foreach ($definitions as $id => $definition) {
+    if (empty($definition['class']) || !is_string($definition['class'])) {
+      continue;
+    }
+    $class = $definition['class'];
+    $isCommerceTaxNumber =
+      (strpos($class, 'Drupal\\commerce_tax\\Plugin\\Validation\\Constraint\\') === 0
+        || strpos($class, 'Drupal\\commerce_order\\Plugin\\Validation\\Constraint\\') === 0)
+      && stripos($class, 'TaxNumber') !== FALSE;
+    if ($isCommerceTaxNumber) {
+      $definitions[$id]['class'] = BypassedTaxNumberConstraint::class;
+    }
+  }
+}
